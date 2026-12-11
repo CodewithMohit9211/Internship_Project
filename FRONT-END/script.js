@@ -258,6 +258,46 @@ function setupLayout(user) {
     </header>
   `;
 
+  const navLinks = document.querySelector(".nav-links");
+  const navItems = [...navLinks.querySelectorAll(":scope > a:not(.btn)")];
+  const normalizePath = path => path.endsWith("/") ? `${path}index.html` : path;
+  const currentPath = normalizePath(window.location.pathname);
+  const activeLink = navItems.find(link =>
+    normalizePath(new URL(link.href, window.location.href).pathname) === currentPath
+  );
+  const indicator = document.createElement("span");
+  indicator.className = "nav-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  navLinks.prepend(indicator);
+  navLinks.classList.add("has-indicator");
+
+  if (activeLink) {
+    activeLink.classList.add("is-current");
+    activeLink.setAttribute("aria-current", "page");
+  }
+
+  const moveIndicator = link => {
+    if (!link) return;
+    indicator.style.width = `${link.offsetWidth}px`;
+    indicator.style.height = `${link.offsetHeight}px`;
+    indicator.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
+  };
+  const restoreActiveIndicator = () => moveIndicator(activeLink);
+
+  navItems.forEach(link => {
+    link.addEventListener("pointerenter", () => moveIndicator(link));
+  });
+  navLinks.addEventListener("pointerleave", restoreActiveIndicator);
+  navLinks.addEventListener("focusin", event => {
+    const focusedLink = event.target.closest("a");
+    if (navItems.includes(focusedLink)) moveIndicator(focusedLink);
+  });
+  navLinks.addEventListener("focusout", event => {
+    if (!navLinks.contains(event.relatedTarget)) restoreActiveIndicator();
+  });
+  window.addEventListener("resize", restoreActiveIndicator);
+  restoreActiveIndicator();
+
   $("site-footer").innerHTML = `
     <footer class="site-footer">
       <p>InkSpace — a little space for big ideas.</p>
